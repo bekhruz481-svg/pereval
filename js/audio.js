@@ -62,14 +62,16 @@ class Sound {
     if (this.on) { if (this.ctx.state !== 'running') this.ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A(); this.on = true;
     this.out = c.createGain(); this.out.gain.value = 0; const cp = c.createDynamicsCompressor(); cp.threshold.value = -12; cp.ratio.value = 4; cp.attack.value = .004; cp.release.value = .18; this.out.connect(cp); cp.connect(c.destination); c.resume(); this.cp = cp;
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const loop = (buf, type, f, q) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const l = c.createBiquadFilter(); l.type = type; l.frequency.value = f; l.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(l); l.connect(g); g.connect(this.out); s.start(0, Math.random() * buf.duration); return { f: l, g: g.gain, s }; };
-    this.wind = loop(nb, 'lowpass', 500, .3); this.sq = loop(nb, 'bandpass', 1050, 9); this.sq2 = loop(nb, 'bandpass', 1570, 12); this.grv = loop(nb, 'lowpass', 260, 1); this.road = loop(nb, 'lowpass', 180, .7); this.hiss = loop(nb, 'bandpass', 1900, .5); this.nb = nb;
-    // rain: thousands of separate drops instead of steady noise; one loop for the open air, one for drops drumming on the roof
-    this.mkRain = () => { this.rOut = loop(this.drops(c, 0), 'highshelf', 6000, .7); this.rIn = loop(this.drops(c, 1), 'lowpass', 2600, .4); };
+    this.wind = loop(nb, 'lowpass', 500, .3); this.sq = loop(nb, 'bandpass', 1050, 9); this.sq2 = loop(nb, 'bandpass', 1570, 12); this.grv = loop(nb, 'lowpass', 260, 1); this.road = loop(nb, 'lowpass', 180, .7); this.hiss = loop(nb, 'lowpass', 600, .3); this.nb = nb;
     const w = c.createOscillator(), wg = c.createGain(); w.type = 'triangle'; wg.gain.value = 0; w.connect(wg); wg.connect(this.out); w.start(); this.whis = { f: w.frequency, g: wg.gain }; this.tn = loop(nb, 'bandpass', 5000, 6); if (this.pend) this.engine(...this.pend);
   }
-  drops(c, roof) {
-    const sr = c.sampleRate, n = Math.round(sr * 5.3), b = c.createBuffer(1, n, sr), d = b.getChannelData(0), N = roof ? 1100 : 3600; for (let k = 0; k < N; k++) { const at = Math.floor(Math.random() * n), near = Math.pow(Math.random(), 5), a = (.035 + near * 1.5) * (roof ? .6 : .30), f = roof ? 240 + Math.random() * 520 + near * 200 : 1500 * Math.pow(4.2, Math.random()), dec = roof ? .010 + near * .014 : .0012 + Math.random() * .0040, m = Math.floor(dec * 5 * sr), w = 2 * Math.PI * f / sr, ph = Math.random() * 6; for (let i = 0; i < m; i++) { const e = Math.exp(-i / sr / dec) * Math.min(1, i / 12); d[(at + i) % n] += a * e * (Math.sin(w * i * (1 + i / m * .25) + ph) + (roof && i < sr * .002 ? (Math.random() - .5) * 1.2 : 0)); } }
-    let lp = 0, l2 = 0; for (let i = 0; i < n; i++) { lp += ((Math.random() * 2 - 1) - lp) * .035; l2 += (lp - l2) * .2; d[i] += l2 * (roof ? .22 : .16) * (.8 + .2 * Math.sin(i / n * 6.2832 * 3)); } let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] / mx * 2.6) * .7; return b;
+  // rain is a real recording: one loop for the open air, one as heard under the roof. The files carry a tenth of a second
+  // of the loop on either side, so a decoder that pads the start does not open a gap at the seam
+  rain() {
+    const now = Date.now(); if (this.rq && now < this.rq) return; this.rq = now + 15000; const c = this.ctx;
+    for (const [n, k] of [['rain-out', 'rOut'], ['rain-in', 'rIn']]) if (!this[k]) fetch('sound/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => {
+      if (this[k]) return; const s = c.createBufferSource(), g = c.createGain(), l = c.createBiquadFilter(); s.buffer = b; s.loop = true; s.loopStart = .1; s.loopEnd = 12.1; l.type = 'lowpass'; l.frequency.value = 12000; g.gain.value = 0; s.connect(l); l.connect(g); g.connect(this.out); s.start(0, .1 + Math.random() * 11); this[k] = { g: g.gain, f: l, s };
+    }).catch(() => {});
   }
   // long concrete tube: early slaps plus a dark tail, mixed in only while driving through it
   echo(k) {
@@ -91,6 +93,8 @@ class Sound {
     }
     if (this.riv && o.rival) { const q = o.rival.v, dx = q.x - v.x, dz = q.z - v.z, d = Math.hypot(dx, dz), vr = d > 1 ? ((Math.sin(q.yaw) * q.vx - Math.sin(v.yaw) * v.vx) * dx + (Math.cos(q.yaw) * q.vx - Math.cos(v.yaw) * v.vx) * dz) / d : 0; this.riv.update(q.rpm * clamp(1 - vr / 340, .8, 1.25), clamp(q.neutral ? q.thr * .5 : q.load, 0, 1), 1, clamp(5 / (d + 3), 0, .8), (o.inside ? .4 : 1) * clamp(1.2 - d / 90, .3, 1), o.dt); }
     const s = clamp(v.skid, 0, 1.6) * o.tar * (o.idle ? 0 : 1); set(this.sq.g, s * .30 * (1 - .8 * wet)); set(this.sq2.g, s * s * .14 * (1 - .85 * wet)); set(this.sq.f.frequency, 820 + spd * 9 + s * 160); const ins = o.inside ? .5 : 1; set(this.wind.g, Math.min(.66, spd * spd * .000105) * (o.inside ? .6 : 1)); set(this.wind.f.frequency, 230 + spd * 15 * ins); set(this.road.g, Math.min(.30, spd * .0052)); set(this.grv.g, (1 - o.tar) * Math.min(.5, spd * .03));
-    set(this.hiss.g, wet * Math.min(.16, spd * .0042) * ins); set(this.hiss.f.frequency, 1300 + spd * 22); const rn = wet * (o.cover ? .15 : 1); if (rn > 0 && !this.rOut) this.mkRain(); if (this.rOut) { set(this.rOut.g, rn * (o.inside ? .12 : .40), .2); set(this.rIn.g, rn * (o.inside ? .60 : 0), .2); }
+    set(this.hiss.g, wet * Math.min(.13, spd * .0032) * ins); set(this.hiss.f.frequency, 480 + spd * 11);
+    // faster driving means more drops on the glass; a roof over the road leaves only a distant wash
+    const rn = o.idle && o.mute ? 0 : wet * (o.cover ? .12 : 1), ru = 1 + Math.min(.5, spd * .009); if (rn > 0 && (!this.rOut || !this.rIn)) this.rain(); if (this.rOut) { set(this.rOut.g, rn * (o.inside ? .10 : .62), .3); set(this.rOut.f.frequency, o.cover ? 1400 : 12000, .3); } if (this.rIn) set(this.rIn.g, rn * (o.inside ? .72 * ru : 0), .3);
   }
 }

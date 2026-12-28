@@ -18,3 +18,7 @@
 - G82: «2022 BMW M4 CSL», Ddiaz Design (https://sketchfab.com/ddiaz-design), CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/), https://sketchfab.com/3d-models/2022-bmw-m4-csl-cbd90adb3b2c4af28da1ede516d55b79
 - X7 G07: «2019 BMW X7 xDrive40i», Ddiaz Design (https://sketchfab.com/ddiaz-design), CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/), https://sketchfab.com/3d-models/2019-bmw-x7-xdrive40i-a4b1edf1ec614f06b5d4db7208fe9650
 - XM G09: «BMW XM», Mona x Supercars (https://sketchfab.com/Car2022), CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/bmw-xm-e307c3f1df9d40afafbb36f6f69c28d1
+
+## Звук
+
+- Дождь: запись alex36917 (Freesound 524605, https://freesound.org/people/alex36917/sounds/524605/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), обработана и зациклена.

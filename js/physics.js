@@ -34,7 +34,7 @@ class Vehicle {
     this.reset(0, 0, 0, 0);
   }
   reset(x, z, yaw, y, v = 0) {
-    Object.assign(this, { x, z, yaw, y: y, vx: v, vy: 0, r: 0, vyy: 0, pitch: 0, roll: 0, wp: 0, wr: 0, steer: 0, gear: 1, rpm: 900, shiftT: 0, tcs: 1, thr: 0, brk: 0, ax: 0, ay: 0, gx: 0, gy: 0, up: 0, hand: 0, limiter: 0, hit: 0, dsc: 0, sinceShift: 1, reverse: false, boost: 0, load: 0, neutral: false, dump: 0, nosOn: false, bog: 0, revT: 0, rr: 0 }); this.nosT = this.s.nosT || 0;
+    Object.assign(this, { x, z, yaw, y: y, vx: v, vy: 0, r: 0, vyy: 0, pitch: 0, roll: 0, wp: 0, wr: 0, steer: 0, gear: 1, rpm: 900, shiftT: 0, tcs: 1, thr: 0, brk: 0, ax: 0, ay: 0, gx: 0, gy: 0, up: 0, hand: 0, limiter: 0, hit: 0, dsc: 0, sinceShift: 1, reverse: false, boost: 0, load: 0, neutral: false, dump: 0, nosOn: false, bog: 0, revT: 0, rr: 0, yi: 0, lu: 0 }); this.nosT = this.s.nosT || 0;
     for (const w of this.W) { w.om = v / w.r; w.c = w.pc = (w.front ? this.m * this.s.fw / 2 * G9 / this.kf : this.m * (1 - this.s.fw) / 2 * G9 / this.kr); w.h = y; w.abs = 1; }
     if (v > 0) { while (this.gear < this.s.gears.length && this.rpmIn(this.gear) > this.s.red * .7) this.gear++; }
   }
@@ -89,9 +89,11 @@ class Vehicle {
       // reference: what a good driver would ask for. It gives way when the car slides further than the assist level allows
       const ym = this.yawMax() * (this.hand ? 1.5 : 1), B = this.hand ? .75 : [.52, .20, .085][this.assist]; let want = inp.steer * ym; const over = Math.abs(beta) - B;
       if (over > 0 && this.vx > 5) want += Math.sign(beta) * Math.min(over * [2.2, 4, 7][this.assist], 1) * ym;
-      const r1 = this.rr; this.rr += (want - this.rr) * Math.min(1, dt * 13); const dr = (this.rr - r1) / dt;
+      const r1 = this.rr; this.rr += (want - this.rr) * Math.min(1, dt * 13); const dr = (this.rr - r1) / dt, er = this.rr - this.r;
+      // braking or pulling front tyres give less side force than asked for: this term adds lock until the car turns as commanded
+      if (this.vx < 6 || this.hand || Math.abs(inp.steer) < .02) this.yi *= Math.exp(-dt * 9); else if (Math.abs(this.lu || 0) < .97 || er * this.yi < 0) this.yi = clamp(this.yi + er * 34 * dt, -6, 6);
       // front axle force for that turn plus the correction, turned back into a slip angle
-      const f0 = W[0], f1 = W[1], cap = mu0 * this.lat() * Math.max(400, f0.fz * f0.grip * f0.tg + f1.fz * f1.grip * f1.tg), need = ((W[2].fy + W[3].fy) * this.b + this.Iz * (dr + 10 * (this.rr - this.r))) / this.a, u = clamp(need / cap, -1, 1), soft = f0.grip < .7 ? 1.7 : 1;
+      const f0 = W[0], f1 = W[1], cap = mu0 * this.lat() * Math.max(400, f0.fz * f0.grip * f0.tg + f1.fz * f1.grip * f1.tg), need = ((W[2].fy + W[3].fy) * this.b + this.Iz * (dr + 10 * er + this.yi)) / this.a, u = clamp(need / cap, -1, 1), soft = f0.grip < .7 ? 1.7 : 1;
       const force = Math.atan2(this.vy + this.r * this.a, v) + Math.sign(u) * slipFor(Math.abs(u) * .985) * .116 * soft, k = clamp((this.vx - 4) / 5, 0, 1);
       tgt = clamp(inp.steer * lim * (1 - k) + force * k, -.62, .62); this.lu = u;
     }
@@ -103,8 +105,8 @@ class Vehicle {
     const awd = s.drive === 'AWD', drv = this.D;
     let om = 0; for (const w of drv) om += w.om; om /= drv.length;
     const wr = Math.abs(om * ratio) * 9.5493, idle = 850;
-    const launch = idle + this.thr * (s.turbo ? 2300 : 3300);
-    let eng = wr, clutch = 1; if (this.off) clutch = 0; else if (wr < launch && this.gear === 1 || this.reverse && wr < launch) { eng = Math.max(idle, launch); clutch = .96; }
+    const launch = idle + this.thr * (s.turbo ? 2300 : 3300) * (s.lr || 1);
+    let eng = wr, clutch = 1; if (this.off) clutch = 0; else if (wr < launch && this.gear === 1 || this.reverse && wr < launch) { eng = Math.max(idle, launch); clutch = .96 * (this.reverse ? 1 : s.lr || 1) ** 1.6; }
     if (this.shiftT > 0) clutch = 0;
     if (this.off) { this.rpm += (0 - this.rpm) * Math.min(1, dt * 2.5); if (this.rpm < 30) this.rpm = 0; } if (this.neutral) { clutch = 0; br = this.held ? 1 : br; if (this.held) this.brk = 1; const cut = this.rpm > s.red - 40 ? -4200 : 0; this.rpm += clamp((idle + this.thr * (s.red + 300 - idle) - this.rpm) * 3.2 + cut, -9000, 11000) * dt; eng = this.rpm; }
     if (this.dump > 0) this.dump = Math.max(0, this.dump - dt * .9); if (this.bog > 0) this.bog = Math.max(0, this.bog - dt * .42);
@@ -133,16 +135,16 @@ class Vehicle {
       let f = k * w.c + d * cv + (w.front ? this.arbF : this.arbR) * (w.c - o.c); if (w.c > .115) f += (w.c - .115) * k * 4 + Math.max(0, cv) * d * 2.5; if (w.c <= -.085) f = 0; w.fz = Math.max(0, f); }
     // --- tyres
     let Fx = 0, Fy = 0, Mz = 0, sc = 0; const cs = Math.cos(this.steer), sn = Math.sin(this.steer);
-    const bt = m * 1.18 * G9 * W[0].r, LT = this.lat();
+    const bt = this.s.mass * 1.18 * G9 * W[0].r, bkF = s.bkF || 1, LT = this.lat();
     for (let i = 0; i < 4; i++) {
       const w = W[i], ux = this.vx - this.r * w.x, uy = this.vy + this.r * w.z;
       const wx = w.front ? ux * cs + uy * sn : ux, wy = w.front ? -ux * sn + uy * cs : uy;
       const v0 = 2.6, soft = w.grip < .7 ? 1.7 : 1, den = Math.max(Math.abs(wx), v0), kap = (w.om * w.r - wx) / Math.max(den, Math.abs(w.om * w.r) * .55), al = wy / den;
       const kp = .088 * soft, ap = (w.front ? .116 : .108) * soft; const sx = kap / kp, sy = al / ap, rho = Math.hypot(sx, sy) + 1e-6;
       const F0 = m * G9 / 4, mu = mu0 * w.grip * w.tg * (w.front ? 1 : 1.06 + this.hm) * (1 - .085 * (w.fz / F0 - 1)); const f = mu * w.fz * magic(rho);
-      let fx = f * sx / rho * 1.15 * (this.burn ? .1 : 1), fy = -f * sy / rho * (w.grip > .9 ? LT : 1); w.slip = kap; w.al = al; w.rho = rho; w.fx = fx; w.fy = fy; sc = Math.max(sc, (rho - 1.1) * Math.min(1, spd / 6 + Math.abs(kap)));
+      let fx = f * sx / rho * (sx < 0 ? s.bkG || 1.15 : 1.15) * (this.burn ? .1 : 1), fy = -f * sy / rho * (w.grip > .9 ? LT : w.grip > .7 ? 1 + (LT - 1) * .6 : 1 + (LT - 1) * .25); w.slip = kap; w.al = al; w.rho = rho; w.fx = fx; w.fy = fy; sc = Math.max(sc, (rho - 1.1) * Math.min(1, spd / 6 + Math.abs(kap)));
       // brakes + ABS
-      let Tb = this.brk * bt * (w.front ? .31 : .19) * w.fd; if (kap < -.115 && spd > 3) w.abs = Math.max(.12, w.abs - dt * 16); else w.abs = Math.min(1, w.abs + dt * 7); Tb *= w.abs;
+      let Tb = this.brk * bt * bkF * (w.front ? .31 : .19) * w.fd; if (kap < -(bkF > 1 ? .100 : .115) && spd > 3) w.abs = Math.max(.12, w.abs - dt * 16); else w.abs = Math.min(1, w.abs + dt * (bkF > 1 ? 11 : 7)); Tb *= w.abs;
       if (!w.front && this.hand) Tb = Math.max(Tb, bt * .42); const Td0 = Tb + (this.dscB && i === this.dscW ? this.dscB : 0); Tb += w.fz * w.r * (w.grip > .9 ? .012 : w.grip > .7 ? .03 : .075);
       if (this.dscB && i === this.dscW) Tb += this.dscB;
       // implicit wheel spin
