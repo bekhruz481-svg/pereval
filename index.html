@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Перевал: гонки на BMW</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12110f">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Перевал">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="gl" aria-label="Игровое поле"></canvas>
+
+<div id="boot">
+  <div class="boot-in">
+    <h1>Перевал</h1>
+    <p id="bootMsg">Прогреваем двигатель</p>
+    <div class="bar"><i id="bootBar"></i></div>
+    <p class="dim" id="bootPct">0 %</p>
+  </div>
+</div>
+
+<main id="garage" hidden>
+  <header class="g-top">
+    <strong class="logo">Перевал</strong>
+    <span class="cash" id="cash"></span>
+    <span class="sp"></span>
+    <button class="ib" id="bFull" aria-label="Во весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="ib" id="bSet" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+    <button class="ib" id="bInfo" aria-label="Об игре"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.6v.4"/></svg></button>
+  </header>
+  <section class="g-car">
+    <button class="arr" id="prev" aria-label="Предыдущая машина"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="g-name"><h2 id="cName"></h2><p id="cSub"></p><div class="stats" id="cStats"></div></div>
+    <button class="arr" id="next" aria-label="Следующая машина"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </section>
+  <aside class="g-panel">
+    <div class="tabs" role="tablist"><button role="tab" data-t="ride">Заезд</button><button role="tab" data-t="tune">Тюнинг</button><button role="tab" data-t="look">Вид</button></div>
+    <div class="body" id="pBody"></div>
+    <button class="go" id="go">Поехали</button>
+  </aside>
+</main>
+
+<div id="hud" hidden>
+  <div class="h-tl"><div class="col"><button class="ib" id="bPause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button class="ib" id="bDsc" aria-label="Противобуксовочная система"><svg viewBox="0 0 24 24"><path d="M6 8.500l1.700-4.300A1.900 1.900 0 0 1 9.500 3h5a1.900 1.900 0 0 1 1.800 1.200L18 8.500M4 8.500h16v5H4zM5.500 13.500v2M18.500 13.500v2M8.500 16.500c-2.500 1.500 1.500 3-1 5M17 16.500c-2.500 1.500 1.500 3-1 5"/></svg><span id="dscT">DSC</span></button></div><div><div id="info"></div></div></div>
+  <div class="h-tr"><button class="ib" id="bEye" aria-label="Скрыть кнопки"></button><canvas id="map" width="232" height="232"></canvas><div class="col"><button class="ib" id="bCam" aria-label="Камера"><svg viewBox="0 0 24 24"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3"/></svg></button><button class="ib" id="bReset" aria-label="Вернуть на дорогу"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button></div></div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="note" hidden><span id="noteT"></span><button id="noteB" hidden></button></div>
+  <div id="score"></div>
+  <div id="tree" hidden><i class="a"></i><i class="a"></i><i class="a"></i><i class="g"></i><i class="r"></i></div>
+  <div id="dragbar" hidden><div><b id="dMe"></b></div><div><b id="dBot"></b></div></div>
+  <div id="dial"><canvas id="gW" width="132" height="204" aria-label="Износ резины"></canvas><canvas id="gF" class="mini" width="220" height="220"></canvas><canvas id="gT" class="mini" width="220" height="220"></canvas><canvas id="gB" width="132" height="204" aria-label="Нагрев тормозов"></canvas><canvas id="dl" width="440" height="440"></canvas></div>
+  <div id="touch">
+    <div id="pad"><div id="padL"></div><div id="knob"></div></div>
+    <button id="tL" class="st" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="tR" class="st" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="tHand" class="mini">Ручник</button><button id="tNos" class="mini nos">N₂O</button>
+    <button id="tDn" class="gear">−</button><button id="tUp" class="gear">+</button>
+    <button id="tBrk" class="ped brk">Тормоз</button><button id="tGas" class="ped gas">Газ</button>
+  </div>
+</div>
+
+<div id="dlg" class="dlg" hidden><div class="card" role="dialog" aria-modal="true" id="card"></div></div>
+<div id="fade"></div>
+<noscript>Для игры нужен JavaScript.</noscript>
+<script src="js/boot.js"></script>
+</body>
+</html>
