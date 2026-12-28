@@ -16,3 +16,5 @@
 - F90: «2018 BMW M5 (F90)», OUTPISTON (https://sketchfab.com/outpiston), CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/), https://sketchfab.com/3d-models/2018-bmw-m5-f90-7e76fd2d8b6d4d29b3da2b87936f826d
 - F92: «BMW M8 F92 Coupé Competition», kevin (ケビン) (https://sketchfab.com/sohyalebret), CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/bmw-m8-f92-coupe-competition-25d5b4f6d13e4217afa09bbf89f8d993
 - G82: «2022 BMW M4 CSL», Ddiaz Design (https://sketchfab.com/ddiaz-design), CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/), https://sketchfab.com/3d-models/2022-bmw-m4-csl-cbd90adb3b2c4af28da1ede516d55b79
+- X7 G07: «2019 BMW X7 xDrive40i», Ddiaz Design (https://sketchfab.com/ddiaz-design), CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/), https://sketchfab.com/3d-models/2019-bmw-x7-xdrive40i-a4b1edf1ec614f06b5d4db7208fe9650
+- XM G09: «BMW XM», Mona x Supercars (https://sketchfab.com/Car2022), CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/bmw-xm-e307c3f1df9d40afafbb36f6f69c28d1

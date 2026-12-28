@@ -151,7 +151,7 @@ function tubeView(cam) {
   const M = W.mood, c = cam.position, dist = q => { const l = portalLocal(q, c.x, c.z); return l.d - q.M; }; let fr = TUN.fr; if (!TUN.on) { const e = PORTALS.map(q => (q.mx - c.x) ** 2 + (q.mz - c.z) ** 2); fr = e[0] < e[1] ? 0 : 1; }
   const q = PORTALS[fr], h = dist(q), near = Math.hypot(q.mx - c.x, q.mz - c.z), inside = TUN.on && h > .3; TUN.grp.visible = TUN.on || near < 900; const deep = TUN.on && h > 620 && h < TUN.L - 620;
   if (deep !== TUN.deep) { TUN.deep = deep; deep ? cam.layers.disable(1) : cam.layers.enable(1); }
-  const mul = TUBE_EXP[S.mood], k = 1.02 / (M.exp * mul); U.uTC.value.set(1, .86, .66).multiplyScalar(k); U.uTZ.value.set(1, .82, .60).multiplyScalar(k * .15); U.uTF.value.set(q.mx, q.mz, q.tx, q.tz); U.uTL.value.set(q.y0, TUN.L, 1, inside ? 1 : 0);
+  const mul = TUBE_EXP[S.mood], k = 1.02 / (M.exp * mul); U.uTC.value.set(1, .86, .66).multiplyScalar(k); U.uTZ.value.set(1, .82, .60).multiplyScalar(k * .15); U.uTF.value.set(q.mx, q.mz, q.tx, q.tz); U.uTL.value.set(q.y0, TUN.L, TUN.grp.visible ? 1 : 0, inside ? 1 : 0);
   if (TUN.grp.visible) {
     const sg = fr ? -1 : 1, G4 = TUN.grp.matrix; G4.makeBasis(v3(q.tz * sg, 0, -q.tx * sg), v3(0, 1, 0), v3(q.tx * sg, 0, q.tz * sg)); const o = fr ? TUN.L : 0; G4.setPosition(q.mx + q.tx * o, q.y0, q.mz + q.tz * o); TUN.grp.matrixWorldNeedsUpdate = true;
     const s = fr ? TUN.L - h : h, fw = camDir.x * q.tx * sg + camDir.z * q.tz * sg >= 0, s0 = Math.floor(clamp(s, 0, TUN.L) / 40) * 40; TUN.s0.value = s0; TUN.tube.position.z = s0; TUN.tube.scale.z = 1; TUN.flipZ(fw);

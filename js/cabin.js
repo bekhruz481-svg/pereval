@@ -1,6 +1,8 @@
 // Working cabin: live instrument cluster, centre display, rain on the glass with wipers
 // s/t: centres of the speedometer and tachometer, up: direction of the panel, st: face style
 const CLUSTER = {
+  x7: { c: [.398, 1.160, .619], w: .295, h: .084, up: [0, .921, .39], st: 'screen', max: 290, a: '#ff7a3c', b: '#7db8ff' },
+  xm: { c: [.396, 1.113, .605], w: .305, h: .118, up: [0, .974, .226], rt: [-.31, 0, -.017], st: 'screen', max: 290, a: '#ff5a3c', b: '#8fc4ff' },
   e30: { s: [.362, .900, .490], t: [.268, .894, .489], up: [0, .97, .24], st: 'wide', max: 260, face: '#0d0e10', num: '#f2efe6', ndl: [1, .13, .04], ring: 0 },
   e39: { s: [.438, .880, .555], t: [.323, .877, .554], up: [0, .97, .23], st: 'wide', max: 300, face: '#1d2226', num: '#f4f4f0', ndl: [1, .10, .04], ring: 1 },
   e46: { s: [.368, .931, .477], t: [.273, .931, .470], up: [0, .97, .24], st: 'wide', max: 300, face: '#2b3036', num: '#f6f6f2', ndl: [1, .10, .04], ring: 1 },
@@ -14,6 +16,7 @@ const CLUSTER = {
 };
 // centre display corners: top left, top right, bottom right, bottom left as the driver sees them
 const NAVI = {
+  x7: [[.157, 1.230, .616], [-.133, 1.229, .564], [-.127, 1.128, .530], [.159, 1.126, .585]], xm: [[.177, 1.177, .605], [-.183, 1.184, .534], [-.182, 1.050, .502], [.175, 1.045, .575]],
   e39: [[.070, .757, .438], [-.079, .757, .421], [-.074, .682, .399], [.073, .682, .415]], e46: [[.059, .798, .361], [-.076, .802, .338], [-.074, .726, .321], [.061, .723, .341]],
   e60: [[.126, .974, .612], [-.097, .968, .616], [-.099, .902, .612], [.124, .906, .612]], e92: [[.120, .930, .560], [-.061, .921, .560], [-.061, .862, .550], [.116, .866, .552]],
   f82: [[.101, .967, .588], [-.136, .968, .557], [-.133, .909, .541], [.103, .908, .571]], f87: [[.096, .979, .458], [-.073, .975, .458], [-.072, .929, .448], [.096, .932, .452]],
@@ -43,7 +46,7 @@ function clusterFace(cf, sp) {
 function setupCabin(vw, sp) {
   if (!vw) return; const cf = CLUSTER[vw.id]; if (!vw.cab) {
     const S = cf.st; if (S === 'screen') { Object.assign(cf, { asp: cf.w / cf.h, dx0: .185, dx1: .815, R: .5 / (cf.w / cf.h) * .90, fx0: .375, fx1: .625, fy: .80, r2: .040 }); } else { const d = Math.hypot(cf.s[0] - cf.t[0], cf.s[1] - cf.t[1], cf.s[2] - cf.t[2]); if (S === 'wide') { cf.w = d * 2.98; cf.h = d * 1.04; } else { cf.w = d * 2.02; cf.h = d * 1.04; } cf.asp = cf.w / cf.h; const k = d / cf.w / 2; cf.dx0 = .5 - k; cf.dx1 = .5 + k; cf.R = d * .485 / cf.w; if (S === 'wide') { cf.fx0 = .5 - k * 2.42; cf.fx1 = .5 + k * 2.42; cf.fy = .60; cf.r2 = cf.R * .52; } else { cf.fx0 = cf.dx0; cf.fx1 = cf.dx1; cf.fy = .80; cf.r2 = cf.R * .36; } cf.c = [0, 1, 2].map(i => (cf.s[i] + cf.t[i]) / 2); }
-    const up = v3(...cf.up).normalize(), rt = S === 'screen' ? v3(-1, 0, 0) : v3(cf.t[0] - cf.s[0], cf.t[1] - cf.s[1], cf.t[2] - cf.s[2]).normalize(); const n = v3(0, 0, 0).crossVectors(rt, up).normalize(); up.crossVectors(n, rt).normalize();
+    const up = v3(...cf.up).normalize(), rt = S === 'screen' ? v3(...(cf.rt || [-1, 0, 0])).normalize() : v3(cf.t[0] - cf.s[0], cf.t[1] - cf.s[1], cf.t[2] - cf.s[2]).normalize(); const n = v3(0, 0, 0).crossVectors(rt, up).normalize(); up.crossVectors(n, rt).normalize();
     const c2 = document.createElement('canvas'); c2.width = 256; c2.height = 128; const tt = new THREE.CanvasTexture(c2); tt.colorSpace = THREE.SRGBColorSpace; tt.generateMipmaps = false; tt.minFilter = THREE.LinearFilter;
     const u = { ...U, tF: { value: null }, tT: { value: tt }, uN: { value: new THREE.Vector4() }, uSz: { value: new THREE.Vector2(cf.w, cf.h) }, uD: { value: new THREE.Vector4(cf.dx0, cf.dx1, cf.R * cf.w, cf.r2 * cf.w) }, uF: { value: new THREE.Vector4(cf.fx0, cf.fx1, 1 - cf.fy, S === 'screen' ? 1 : 0) }, uC: { value: v3(...(cf.ndl || [1, .16, .07])) }, uR: { value: new THREE.Vector4(.5 - (S === 'wide' ? .085 : S === 'screen' ? .125 : .092), .5 + (S === 'wide' ? .085 : S === 'screen' ? .125 : .092), S === 'screen' ? .30 : .02, S === 'screen' ? .95 : .30) } };
     const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec2 vUv;varying vec3 vWP;void main(){vUv=uv;vec4 p=modelMatrix*vec4(position,1.);vWP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: GLSL_COMMON + `varying vec2 vUv;uniform sampler2D tF,tT;uniform vec4 uN,uD,uF,uR;uniform vec2 uSz;uniform vec3 uC;

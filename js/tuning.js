@@ -23,7 +23,7 @@ function tunedSpec(spec, t) {
   // drive swap: a transfer case and front shafts add weight, a front-driven car loses the rear half
   if (DRIVES[t.drv] && t.drv !== spec.drive) { s.drive = t.drv; const kg = { RWD: 0, FWD: -5, AWD: 65 }; s.mass += kg[t.drv] - kg[spec.drive]; s.fw += { RWD: 0, FWD: .045, AWD: .015 }[t.drv] - { RWD: 0, AWD: .015 }[spec.drive]; }
   s.wear = [1, 1.15, 1.4, 1.8][p('tires')];
-  s.cool = [1, 1.18, 1.42][p('cool')]; s.brk = [1, 1.2, 1.4][p('brk')]; s.bf = (spec.bf || 520) + [0, 70, 170][p('brk')]; s.base = spec.hp / 1.36; s.nos = p('nos') ? Math.round(110 + spec.nm * .16) : 0; s.nosT = [0, 4, 7][p('nos')]; s.fd = spec.fd * (1 + (t.fd || 0) / 100); s.top = p('engine') ? 345 : spec.top; return s;
+  s.cool = [1, 1.18, 1.42][p('cool')] * (spec.cl || 1); s.brk = [1, 1.2, 1.4][p('brk')]; s.bf = (spec.bf || 520) + [0, 70, 170][p('brk')]; s.base = spec.hp / 1.36; s.nos = p('nos') ? Math.round(110 + spec.nm * .16) : 0; s.nosT = [0, 4, 7][p('nos')]; s.fd = spec.fd * (1 + (t.fd || 0) / 100); s.top = p('engine') ? 345 : spec.top; return s;
 }
 // full-throttle run on a flat road with the game physics: 0-100, 402 m and speed at the line
 function simulate(spec, info, wet = 0) {

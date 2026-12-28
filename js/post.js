@@ -9,7 +9,7 @@ class Post {
 vec3 tm(vec3 c){c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
 void main(){vec2 d=vUv-uC;vec3 c=texture2D(t,vUv).rgb;
  if(uSh>.0){vec3 n=(texture2D(t,vUv+vec2(p.x,0)).rgb+texture2D(t,vUv-vec2(p.x,0)).rgb+texture2D(t,vUv+vec2(0,p.y)).rgb+texture2D(t,vUv-vec2(0,p.y)).rgb)*.25;vec3 q=c+(c-n)*uSh;c=clamp(q,min(c,n)*.6,max(c,n)*1.35);}
- if(uBlur>.004){float r=length(d*vec2(uA,1.));float k=uBlur*smoothstep(.16,.85,r);vec3 a=c;for(int i=1;i<7;i++)a+=texture2D(t,vUv-d*k*float(i)/6.).rgb;c=a/7.;}
+ if(uBlur>.004){float r=length(d*vec2(uA,1.));float k=uBlur*smoothstep(.24,.95,r);vec3 a=c;for(int i=1;i<7;i++)a+=texture2D(t,vUv-d*k*float(i)/6.).rgb;c=a/7.;}
  c+=texture2D(b,vUv).rgb*uB;float v=dot(d*vec2(1.,.9),d*vec2(1.,.9));c*=uE*uG*(1.-v*.30);c=tm(c*1.42);
  c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.02);c=mix(c,c*c*(3.-2.*c),.03);c=c*.965+.012;
  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c*uFade,1.);}`);
