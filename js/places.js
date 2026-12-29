@@ -98,5 +98,5 @@ const SPOTS = [
 ];
 const SEE = 1500, SEE_ALL = 15000; let seeT = 0;
 function seeTick(dt) {
-  seeT -= dt; if (seeT > 0 || !P.loc) return; seeT = .25; const F = S.seenP || (S.seenP = {}); for (const q of SPOTS) { if (F[q.id]) continue; if (!(TUN.on ? q.id === 'tun' && P.v.vx > 5 : q.i.some(i => Math.abs(loopD(P.loc.s, i * W.step)) < 26))) continue; F[q.id] = 1; const n = SPOTS.filter(q => F[q.id]).length, all = n === SPOTS.length; pay(SEE + (all ? SEE_ALL : 0)); snd.beep(980, .12, .08); say(q.n, all ? `Все места найдены: +${fmt(SEE + SEE_ALL)} ₽` : `Новое место: +${fmt(SEE)} ₽. Найдено ${n} из ${SPOTS.length}`, 2600, 1); drawMapBase(); break; }
+  seeT -= dt; if (seeT > 0 || !P.loc || CTY.on) return; seeT = .25; const F = S.seenP || (S.seenP = {}); for (const q of SPOTS) { if (F[q.id]) continue; if (!(TUN.on ? q.id === 'tun' && P.v.vx > 5 : q.i.some(i => Math.abs(loopD(P.loc.s, i * W.step)) < 26))) continue; F[q.id] = 1; const n = SPOTS.filter(q => F[q.id]).length, all = n === SPOTS.length; pay(SEE + (all ? SEE_ALL : 0)); snd.beep(980, .12, .08); say(q.n, all ? `Все места найдены: +${fmt(SEE + SEE_ALL)} ₽` : `Новое место: +${fmt(SEE)} ₽. Найдено ${n} из ${SPOTS.length}`, 2600, 1); drawMapBase(); break; }
 }

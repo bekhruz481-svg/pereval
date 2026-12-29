@@ -55,7 +55,7 @@ function hAt(x, z) {
 }
 // nearest road sample: returns {i, f, off} with off > 0 on the left of travel
 function locate(x, z, hint) {
-  if (TUN.on) return tubeLocate(x, z);
+  if (TUN.on) return tubeLocate(x, z); if (CTY.on) return cityLoc(x, z);
   const R = W.road; let bi = -1, bd = 1e18;
   if (hint >= 0) { for (let k = -14; k <= 14; k++) { const i = wrapI(hint + k), d = (R[i * 7] - x) ** 2 + (R[i * 7 + 2] - z) ** 2; if (d < bd) { bd = d; bi = i; } } if (bd > 3600) bi = -1; }
   if (bi < 0) { bd = 1e18; const cx = Math.floor(x / 32), cz = Math.floor(z / 32); for (let r = 0; r <= 14; r++) { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const h = W.hash.get((cx + a + 200) * 1000 + cz + b + 200); if (h) for (const i of h) { const d = (R[i * 7] - x) ** 2 + (R[i * 7 + 2] - z) ** 2; if (d < bd) { bd = d; bi = i; } } } if (bi >= 0 && bd < (r * 32) ** 2) break; } }
@@ -70,7 +70,7 @@ function verge(i, sd) { const o = wrapI(i) * 7, R = W.road, e = R[o + 1] - R[o +
 const _vg = [0, 0, 0]; const vergeC = (i, sd) => { const c = W.vc || (W.vc = new Array(W.n * 2)), k = i * 2 + (sd > 0 ? 1 : 0); return c[k] || (c[k] = verge(i, sd)); };
 const GR = { h: 0, grip: 1, kind: 0 };
 function ground(x, z, loc) {
-  if (TUN.on) return tubeGround(x, z);
+  if (TUN.on) return tubeGround(x, z); if (CTY.on) return cityGround();
   const t = hAt(x, z); if (!loc) { GR.h = t; GR.grip = .55; GR.kind = 2; return GR; }
   const p = roadAt(loc.i, loc.f), a = Math.abs(loc.off), sd = loc.off > 0 ? 1 : -1; const plane = p.y - p.bank * loc.off;
   if (a <= RW) { GR.h = plane; GR.grip = 1; GR.kind = 0; return GR; }

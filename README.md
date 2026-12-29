@@ -18,6 +18,10 @@
 - G82: «2022 BMW M4 CSL», Ddiaz Design (https://sketchfab.com/ddiaz-design), CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/), https://sketchfab.com/3d-models/2022-bmw-m4-csl-cbd90adb3b2c4af28da1ede516d55b79
 - X7 G07: «2019 BMW X7 xDrive40i», Ddiaz Design (https://sketchfab.com/ddiaz-design), CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/), https://sketchfab.com/3d-models/2019-bmw-x7-xdrive40i-a4b1edf1ec614f06b5d4db7208fe9650
 - XM G09: «BMW XM», Mona x Supercars (https://sketchfab.com/Car2022), CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/bmw-xm-e307c3f1df9d40afafbb36f6f69c28d1
+- M5 G90: «BMW M5 G90 2024», vecarz.com, лицензия не подтверждена, https://github.com/aarya-214/THE-M5-EXPERIENCE
+- i8 I12: «BMW i8», salza, CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/bmw-i8-c884666736f049c296044992107e12a7
+- M760e G70: «BMW i7 G70», Artyom (artybyte), MIT, https://github.com/artybyte/gm_bmw_i7_g70
+- X5 M F95: «BMW X5 M G05», Mona x Supercars, CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/), https://sketchfab.com/3d-models/bmw-x5-m-g05-4abeaa4dfee24ae5a49e12b624882e1b
 
 ## Звук
 

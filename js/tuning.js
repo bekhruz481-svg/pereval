@@ -23,13 +23,15 @@ function tunedSpec(spec, t) {
   // drive swap: a transfer case and front shafts add weight, a front-driven car loses the rear half
   if (DRIVES[t.drv] && t.drv !== spec.drive) { s.drive = t.drv; const kg = { RWD: 0, FWD: -5, AWD: 65 }; s.mass += kg[t.drv] - kg[spec.drive]; s.fw += { RWD: 0, FWD: .045, AWD: .015 }[t.drv] - { RWD: 0, AWD: .015 }[spec.drive]; }
   s.wear = [1, 1.15, 1.4, 1.8][p('tires')];
-  s.cool = [1, 1.18, 1.42][p('cool')] * (spec.cl || 1); s.brk = [1, 1.2, 1.4][p('brk')]; s.bkF = [1, 1.16, 1.34][p('brk')] * (1 + [0, .05, .11, .18][p('tires')]); s.bkG = [1.15, 1.22, 1.30][p('brk')]; s.lr = 1 + [0, .06, .13, .20][p('tires')]; s.bf = (spec.bf || 520) + [0, 70, 170][p('brk')]; s.base = spec.hp / 1.36; s.nos = p('nos') ? Math.round(110 + spec.nm * .16) : 0; s.nosT = [0, 4, 7][p('nos')]; s.fd = spec.fd * (1 + (t.fd || 0) / 100); s.top = p('engine') ? 345 : spec.top; return s;
+  s.cool = [1, 1.18, 1.42][p('cool')] * (spec.cl || 1); s.brk = [1, 1.2, 1.4][p('brk')]; s.bkF = [1, 1.16, 1.34][p('brk')] * (1 + [0, .05, .11, .18][p('tires')]); s.bkG = [1.15, 1.22, 1.30][p('brk')]; s.lr = 1 + [0, .06, .13, .20][p('tires')]; s.bf = (spec.bf || 520) + [0, 70, 170][p('brk')]; s.base = spec.hp / 1.36; s.nos = p('nos') ? Math.round(110 + spec.nm * .16) : 0; s.nosT = [0, 4, 7][p('nos')]; s.fd = spec.fd * (1 + (t.fd || 0) / 100); return s;
 }
 // full-throttle run on a flat road with the game physics: 0-100, 402 m and speed at the line
 function simulate(spec, info, wet = 0) {
   const v = new Vehicle(spec, info); v.wet = wet; let t = 0, t100 = 0, q = 0, qv = 0; const dt = 1 / 240; for (const w of v.W) w.h = 0;
   while (t < 30 && !q) { v.step(dt, { throttle: 1, brake: 0, steer: 0, hand: 0 }); t += dt; if (!t100 && v.vx * 3.6 >= 100) t100 = t; if (v.z >= 402.336) { q = t; qv = v.vx * 3.6; } } return { t100: t100 || 30, q: q || 30, qv, stop: stopFrom(spec, info, 100) };
 }
+// top speed with no electronic limiter: the fastest point where some gear still beats air and rolling resistance
+function topSpeed(s, info) { const r = info.wheels.RL.r, tq = Vehicle.prototype.torque; let best = 0; for (const g of s.gears) for (let v = 30; v < 125; v += .25) { const n = v / r * g * s.fd * 9.5493; if (n > s.red) break; const F = tq.call({ s }, n) * g * s.fd * .925 / r, R = .6 * s.cda * v * v + s.mass * 9.81 * (.0105 + .0125 * Math.pow(v / 83, 2.6)); if (F >= R && v > best) best = v; } return best * 3.6; }
 // metres from the given speed to a standstill, full pedal, cold discs
 function stopFrom(spec, info, kmh) { const v = new Vehicle(spec, info), dt = 1 / 240; for (const w of v.W) w.h = 0; v.reset(0, 0, 0, 0, kmh / 3.6); for (let t = 0; t < .1; t += dt) v.step(dt, { throttle: 0, brake: 0, steer: 0, hand: 0 }); const z = v.z, k = kmh / 3.6 / Math.max(1, v.vx); for (let t = 0; t < 14 && v.vx > .3; t += dt) v.step(dt, { throttle: 0, brake: 1, steer: 0, hand: 0 }); return (v.z - z) * k * k; }
 // steady cornering force in g at the given speed
@@ -50,4 +52,4 @@ function partEffect(k, spec, t, lv, info) {
   return 'Меняет только звук';
 }
 const PI = s => Math.round(clamp((s.hp / s.mass * 1000) * .9 + (s.mu - 1) * 260 + (s.drive === 'AWD' ? 25 : s.drive === 'FWD' ? -25 : 0) + s.df * 20, 50, 999)); // class index used to match rivals
-if (typeof module !== 'undefined') module.exports = { PARTS, partEffect, stopFrom, cornerG, tunedSpec, simulate, defTune, PI };
+if (typeof module !== 'undefined') module.exports = { PARTS, partEffect, stopFrom, cornerG, topSpeed, tunedSpec, simulate, defTune, PI };

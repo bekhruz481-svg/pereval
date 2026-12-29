@@ -53,10 +53,10 @@ class DragBot {
 class Traffic {
   constructor(ids, infos) { this.ids = ids; this.infos = infos; this.c = []; }
   // sg: which way along the road the player looks, min: free metres ahead
-  setup(n, s0, sg = 1, min = 90) { this.sg = sg; this.c = []; for (let i = 0; i < n; i++) this.c.push(this.make(s0, (min + (i + .3) / n * (990 - min)) * sg, i)); }
+  setup(n, s0, sg = 1, min = 90) { if (CTY.on) return citySetup(this, min); this.sg = sg; this.c = []; for (let i = 0; i < n; i++) this.c.push(this.make(s0, (min + (i + .3) / n * (990 - min)) * sg, i)); }
   make(s0, d, i) { const id = this.ids[this.q = ((this.q || 0) + 1) % this.ids.length], sp = CARS.find(c => c.id === id), col = sp.colors[Math.floor(Math.random() * sp.colors.length)][1], dir = i % 5 < 2 ? 1 : -1, info = this.infos[id], fast = Math.random() < .4; return { id, lane: fast ? 2.15 : 6.05, col: new THREE.Color(col), info, dir, s: s0 + d, v: TUN.on ? 27 : 20, v0: TUN.on ? (fast ? 31 : 24) + Math.random() * 6 : dir > 0 ? 17 + Math.random() * 7 : 19 + Math.random() * 6, spin: 0, brake: 0, off: 0, ov: 0, yawk: 0, stun: 0, bw: info.box[1][0] - info.box[0][0], bl: info.box[1][2] - info.box[0][2], m: sp.mass, loc: { s: 0, off: 0, i: 0 } }; }
   update(dt, pl) {
-    const ps = pl.loc ? pl.loc.s : 0; const rel = s => { let d = (s - ps) % W.len; if (d > W.len / 2) d -= W.len; if (d < -W.len / 2) d += W.len; return d; };
+    if (CTY.on) return cityTraffic(this, dt, pl); const ps = pl.loc ? pl.loc.s : 0; const rel = s => { let d = (s - ps) % W.len; if (d > W.len / 2) d -= W.len; if (d < -W.len / 2) d += W.len; return d; };
     for (const c of this.c) {
       let d = rel(c.s); const sg = this.sg; if (d * sg < -260 || d * sg > 1000) { const ahead = (d * sg < -260 ? 700 + Math.random() * 250 : -200) * sg; const n = this.make(ps, ahead, c.dir > 0 ? 0 : 2); if (this.c.some(o => o !== c && o.dir === n.dir && Math.abs(rel(o.s) - ahead) < 40)) continue; Object.assign(c, n); d = ahead; }
       let gap = 1e9, vl = 0; for (const o of this.c) if (o !== c && o.dir === c.dir && (!TUN.on || o.lane === c.lane)) { const g = (rel(o.s) - d) * c.dir; if (g > 0 && g < gap) { gap = g; vl = o.v; } } if (pl.loc && Math.abs(pl.loc.off + c.dir * (TUN.on ? c.lane : 2.55)) < 1.9) { const g = -d * c.dir; if (g > 0 && g < gap) { gap = g; vl = Math.max(0, pl.v.vx * (Math.cos(pl.v.yaw - c.yaw || 0))); } } gap -= 5;
@@ -75,7 +75,7 @@ function impulse(v, wx, wz, nx, nz, e = .25, mu = .28, body = null) { // at worl
 const _c = new Float64Array(8), _d = new Float64Array(8); const HIT = { v: 0, x: 0, y: 0, z: 0 };
 function collideWorld(r) {
   const v = r.v; HIT.v = 0; if (!r.loc) return HIT; const hitAt = (x, z, nx, nz, d, e, mu) => { v.x += nx * d; v.z += nz * d; const q = impulse(v, x, z, nx, nz, e, mu); if (q > HIT.v) { HIT.v = q; HIT.x = x; HIT.z = z; HIT.y = v.y + .5; } return q; };
-  if (TUN.on) { tubeWalls(r, hitAt); return HIT; }
+  if (TUN.on) { tubeWalls(r, hitAt); return HIT; } if (CTY.on) { cityWalls(r, hitAt); return HIT; }
   const R = W.road, near = Math.abs(r.loc.off) < 11; r.corners(_c);
   if (near) for (let k = 0; k < 8; k += 2) { const x = _c[k], z = _c[k + 1]; let i = r.loc.i, o = i * 7, f = ((x - R[o]) * R[o + 3] + (z - R[o + 2]) * R[o + 4]) / W.step; i = wrapI(i + Math.floor(f)); const p = roadAt(i, f - Math.floor(f)), off = (x - p.x) * p.tz - (z - p.z) * p.tx, fl = W.flag[i]; const lim = sd => fl & 8 ? (sd === W.gallery[2] ? 8.1 : 7.1) : fl & 1 ? 6.6 : fl & (sd > 0 ? 2 : 4) ? 6.55 : 0; const sd = off > 0 ? 1 : -1, L = lim(sd); if (L && Math.abs(off) > L && Math.abs(off) < L + 1.8 && Math.abs(r.loc.off) < L) { const nx = -sd * p.tz, nz = sd * p.tx; const q = hitAt(x, z, nx, nz, Math.abs(off) - L, .22, .16); if (q > 0) { r.scrape = Math.max(r.scrape || 0, Math.min(1, Math.abs(v.vx) / 20)); const al = Math.atan2(Math.sin(Math.atan2(p.tx, p.tz) - v.yaw), Math.cos(Math.atan2(p.tx, p.tz) - v.yaw)); if (Math.abs(al) < .5) v.r += al * .22; } } }
   // trunks, lamp posts, gantry

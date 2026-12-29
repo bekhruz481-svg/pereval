@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
-<link rel="stylesheet" href="css/game.css?v=16">
+<link rel="stylesheet" href="css/game.css?v=17">
 </head>
 <body>
 <canvas id="gl" aria-label="Игровое поле"></canvas>
@@ -33,6 +33,7 @@
     <span class="cash" id="cash"></span>
     <span class="sp"></span>
     <button class="ib" id="bFull" aria-label="Во весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="ib" id="bPhoto" aria-label="Фоторежим"><svg viewBox="0 0 24 24"><path d="M3.500 8h4l1.700-2.500h5.600L16.500 8h4v11h-17z"/><circle cx="12" cy="13.200" r="3.500"/></svg></button>
     <button class="ib" id="bSet" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
     <button class="ib" id="bInfo" aria-label="Об игре"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.6v.4"/></svg></button>
   </header>
@@ -49,7 +50,7 @@
 </main>
 
 <div id="hud" hidden>
-  <div class="h-tl"><div class="col"><button class="ib" id="bPause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button class="ib" id="bDsc" aria-label="Противобуксовочная система"><svg viewBox="0 0 24 24"><path d="M6 8.500l1.700-4.300A1.900 1.900 0 0 1 9.500 3h5a1.900 1.900 0 0 1 1.800 1.200L18 8.500M4 8.500h16v5H4zM5.500 13.500v2M18.500 13.500v2M8.500 16.500c-2.500 1.500 1.500 3-1 5M17 16.500c-2.500 1.500 1.500 3-1 5"/></svg><span id="dscT">DSC</span></button></div><div><div id="info"></div></div></div>
+  <div class="h-tl"><div class="col"><button class="ib" id="bPause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button class="ib" id="bDsc" aria-label="Противобуксовочная система"><svg viewBox="0 0 24 24"><path d="M6 8.500l1.700-4.300A1.900 1.900 0 0 1 9.500 3h5a1.900 1.900 0 0 1 1.800 1.200L18 8.500M4 8.500h16v5H4zM5.500 13.500v2M18.500 13.500v2M8.500 16.500c-2.500 1.500 1.500 3-1 5M17 16.500c-2.500 1.500 1.500 3-1 5"/></svg><span id="dscT">DSC</span></button><button class="ib lb" id="bLgt" aria-label="Фары"></button></div><div><div id="info"></div></div></div>
   <div class="h-tr"><button class="ib" id="bEye" aria-label="Скрыть кнопки"></button><canvas id="map" width="232" height="232"></canvas><div class="col"><button class="ib" id="bCam" aria-label="Камера"><svg viewBox="0 0 24 24"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3"/></svg></button><button class="ib" id="bReset" aria-label="Вернуть на дорогу"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button></div></div>
   <div id="turn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 21v-7a5 5 0 0 1 5-5h8M14 4l5 5-5 5"/></svg><b></b></div>
   <div id="msg" aria-live="polite"></div>
@@ -61,15 +62,23 @@
   <div id="touch">
     <div id="pad"><div id="padL"></div><div id="knob"></div></div>
     <button id="tL" class="st" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="tR" class="st" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-    <button id="tHand" class="mini shp" aria-label="Ручник"><img src="img/hand.webp?v=16" alt="" draggable="false"><img class="p" src="img/hand-on.webp?v=16" alt="" draggable="false"></button><button id="tNos" class="mini nos shp" aria-label="Закись азота"><img src="img/nos.webp?v=16" alt="" draggable="false"><img class="p" src="img/nos-on.webp?v=16" alt="" draggable="false"></button>
+    <button id="tHand" class="mini shp" aria-label="Ручник"><img src="img/hand.webp?v=17" alt="" draggable="false"><img class="p" src="img/hand-on.webp?v=17" alt="" draggable="false"></button><button id="tNos" class="mini nos shp" aria-label="Закись азота"><img src="img/nos.webp?v=17" alt="" draggable="false"><img class="p" src="img/nos-on.webp?v=17" alt="" draggable="false"></button>
     <button id="tDn" class="gear">−</button><button id="tUp" class="gear">+</button>
-    <button id="tBrk" class="ped brk shp" aria-label="Тормоз"><img src="img/brk.webp?v=16" alt="" draggable="false"><img class="p" src="img/brk-on.webp?v=16" alt="" draggable="false"><b>Назад</b></button><button id="tGas" class="ped gas shp" aria-label="Газ"><img src="img/gas.webp?v=16" alt="" draggable="false"><img class="p" src="img/gas-on.webp?v=16" alt="" draggable="false"></button>
+    <button id="tBrk" class="ped brk shp" aria-label="Тормоз"><img src="img/brk.webp?v=17" alt="" draggable="false"><img class="p" src="img/brk-on.webp?v=17" alt="" draggable="false"><b>Назад</b></button><button id="tGas" class="ped gas shp" aria-label="Газ"><img src="img/gas.webp?v=17" alt="" draggable="false"><img class="p" src="img/gas-on.webp?v=17" alt="" draggable="false"></button>
   </div>
 </div>
+
+<div id="photo" hidden>
+  <div id="phPad"></div>
+  <button class="ib" id="phX" aria-label="Закрыть фоторежим"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div id="phBar"></div>
+  <button id="phShot" aria-label="Сделать снимок"><i></i></button>
+</div>
+<div id="phFlash"></div>
 
 <div id="dlg" class="dlg" hidden><div class="card" role="dialog" aria-modal="true" id="card"></div></div>
 <div id="fade"></div>
 <noscript>Для игры нужен JavaScript.</noscript>
-<script src="js/boot.js?v=16"></script>
+<script src="js/boot.js?v=17"></script>
 </body>
 </html>
