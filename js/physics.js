@@ -34,8 +34,8 @@ class Vehicle {
     this.reset(0, 0, 0, 0);
   }
   reset(x, z, yaw, y, v = 0) {
-    Object.assign(this, { x, z, yaw, y: y, vx: v, vy: 0, r: 0, vyy: 0, pitch: 0, roll: 0, wp: 0, wr: 0, steer: 0, gear: 1, rpm: 900, shiftT: 0, tcs: 1, thr: 0, brk: 0, ax: 0, ay: 0, gx: 0, gy: 0, up: 0, hand: 0, limiter: 0, hit: 0, dsc: 0, sinceShift: 1, reverse: false, boost: 0, load: 0, neutral: false, dump: 0, nosOn: false, bog: 0, revT: 0, rr: 0, yi: 0, lu: 0 }); this.nosT = this.s.nosT || 0;
-    for (const w of this.W) { w.om = v / w.r; w.c = w.pc = (w.front ? this.m * this.s.fw / 2 * G9 / this.kf : this.m * (1 - this.s.fw) / 2 * G9 / this.kr); w.h = y; w.abs = 1; }
+    Object.assign(this, { x, z, yaw, y: y, vx: v, vy: 0, r: 0, vyy: 0, pitch: 0, roll: 0, wp: 0, wr: 0, steer: 0, gear: 1, rpm: 900, shiftT: 0, tcs: 1, thr: 0, brk: 0, ax: 0, ay: 0, gx: 0, gy: 0, up: 0, hand: 0, limiter: 0, hit: 0, dsc: 0, sinceShift: 1, reverse: false, boost: 0, load: 0, neutral: false, dump: 0, nosOn: false, bog: 0, revT: 0, rr: 0, yi: 0, lu: 0, gust: 0 }); this.nosT = this.s.nosT || 0;
+    for (const w of this.W) { w.om = v / w.r; w.c = w.pc = (w.front ? this.m * this.s.fw / 2 * G9 / this.kf : this.m * (1 - this.s.fw) / 2 * G9 / this.kr); w.h = y; w.abs = 1; w.ht = 0; w.lc = undefined; }
     if (v > 0) { while (this.gear < this.s.gears.length && this.rpmIn(this.gear) > this.s.red * .7) this.gear++; }
   }
   // useful road-wheel lock at this speed: geometry for the grip available plus peak slip angle
@@ -160,7 +160,7 @@ class Vehicle {
     // drift mode: scrubs the last bit of rotation so a slide can be held instead of ending in a spin
     if (this.drift && this.vx > 4) { const b = Math.atan2(this.vy, this.vx), over = Math.abs(b) - .55; if (over > 0 && Math.sign(this.r) !== Math.sign(b)) Mz += Math.sign(b) * Math.min(over * 3.2, 1.6) * this.Iz * 5; Mz -= this.r * this.Iz * .55; }
     // aero, slope
-    const q = .5 * 1.2 * s.cda * spd; Fx -= q * this.vx; Fy -= q * this.vy * 2.2;
+    const q = .5 * 1.2 * s.cda * spd; Fx -= q * this.vx; Fy -= q * this.vy * 2.2; if (this.gust) Fy += m * this.gust;
     const gp = ((W[0].h + W[1].h) - (W[2].h + W[3].h)) / 2 / this.wb, gr = ((W[0].h + W[2].h) - (W[1].h + W[3].h)) / 2 / (W[0].x - W[1].x);
     Fx -= m * G9 * clamp(gp, -.6, .6); Fy -= m * G9 * clamp(gr, -.6, .6); this.gp = gp; this.gr = gr; const climb = (gp * this.vx + gr * this.vy) / Math.max(1, spd); if (climb > .42 && spd > 2) { const k = Math.exp(-dt * (climb - .42) * 14); this.vx *= k; this.vy *= k; }
     // integrate planar
@@ -188,7 +188,7 @@ class Vitals {
   brakes(dt, v, sp) {
     let mx = 0; for (let i = 0; i < 4; i++) { const w = v.W[i], a = i >> 1, T = this.bt[i], K = T + 273, A = this.amb + 273, h = (55 + 3 * sp) * this.bcool; const out = this.bA[a] * (h * (T - this.amb) + 2.4e-8 * (K ** 4 - A ** 4)); this.bt[i] = clamp(T + (w.qb * BRK_Q - out * dt) / this.bC[a], this.amb, 980); w.qb = 0; w.fd = 1 - .5 * clamp((this.bt[i] - this.bf) / 240, 0, 1); mx = Math.max(mx, this.bt[i]); } this.bh = mx; }
   // tread: rubbed off by the work done in the contact patch, so spinning, sliding and locked wheels eat it, cruising hardly does
-  tyres(v) { for (let i = 0; i < 4; i++) { const w = v.W[i]; if (w.grip > .7) this.tw[i] = clamp(this.tw[i] - w.qt * this.tk * (this.noWear ? 0 : 1), 0, 1); w.qt = 0; w.tg = treadGrip(this.tw[i], v.wet); } this.tl = Math.min(...this.tw); }
+  tyres(v) { for (let i = 0; i < 4; i++) { const w = v.W[i]; if (w.grip > .7) this.tw[i] = clamp(this.tw[i] - w.qt * this.tk * (this.noWear ? 0 : 1), 0, 1); w.qt = 0; w.tg = treadGrip(this.tw[i], v.wet) * (1 - .07 * (w.ht || 0)); } /* a tyre kept at its limit overheats and slowly goes greasy */ this.tl = Math.min(...this.tw); }
   static fuelKW(s, kw, rpm) { const fr = (.95 + rpm * .00021) * 7.96 * s.disp * rpm / 9549, rich = 1 + (s.turbo ? .22 : .14) * clamp(kw / (s.hp / 1.36) - .7, 0, .3) / .3; return Math.max(0, kw + fr) / .375 * rich * (s.fk || 1); }
   step(dt, v) {
     const kw = Math.max(0, v.Te) * v.rpm / 9549, cut = v.thr < .03 && v.rpm > 1500 && Math.abs(v.vx) > 4 || v.off; const f = cut ? 0 : Vitals.fuelKW(this.s, kw, Math.max(v.rpm, 700)); this.flow = f / 8.9; const q = this.flow * dt / 3600; this.fuel = Math.max(0, this.fuel - q * (this.mul || 1)); this.used += q; const sp = Math.hypot(v.vx, v.vy); this.dist += sp * dt;

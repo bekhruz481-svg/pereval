@@ -9,13 +9,13 @@ const U = { uSt: { value: new THREE.Vector4(0, 0, 0, 0) },
   uFog: { value: new THREE.Vector4(.00016, .0022, 1, 0) },   // density, height falloff, sky gain, sun glow
   uSpd: { value: 0 }, uWet: { value: 0 }, uNight: { value: 0 },
   uHP: { value: new THREE.Vector3() }, uHF: { value: new THREE.Vector3(0, 0, 1) }, uHR: { value: new THREE.Vector3(1, 0, 0) }, uHI: { value: 0 },
-  uBr: { value: new THREE.Vector4(0, 0, 0, 0) },            // brake light glow: pos + intensity
+  uBr: { value: new THREE.Vector4(0, 0, 0, 0) }, uBrC: { value: new THREE.Vector3(1, .035, .02) }, // glow behind the car: pos + intensity, colour (brake lights or exhaust flame)
   uShC: { value: new THREE.Vector3() }, uShR: { value: 52 }, uCam: { value: new THREE.Vector3() }, uRefl: { value: 1 },
   // tunnel: mouth xz + axis, (floor height, length, on, camera inside), lamp light, haze colour, haze length
   uTF: { value: new THREE.Vector4(1e6, 1e6, 0, 1) }, uTL: { value: new THREE.Vector4(0, 7200, 0, 0) }, uTC: { value: new THREE.Vector3() }, uTZ: { value: new THREE.Vector3() }, uTH: { value: 760 }, uTP: { value: [] }, uTQ: { value: new THREE.Vector2() },
 };
 const GLSL_COMMON = /* glsl */`
-uniform float uTime,uWet,uNight,uHI,uShR,uRefl;uniform vec3 uSunDir,uSunCol,uAmbU,uAmbD,uHP,uHF,uHR,uShC,uCam;uniform vec4 uSel,uFog,uBr;uniform sampler2D uLA,uLB,uSky,uNz,uFogT;
+uniform float uTime,uWet,uNight,uHI,uShR,uRefl;uniform vec3 uBrC,uSunDir,uSunCol,uAmbU,uAmbD,uHP,uHF,uHR,uShC,uCam;uniform vec4 uSel,uFog,uBr;uniform sampler2D uLA,uLB,uSky,uNz,uFogT;
 varying vec3 vWP;
 vec2 lmUV(vec3 p){return vec2(p.x+2048.,2048.-p.z)/4096.;}
 vec2 skyUV(vec3 d){float el=asin(clamp(d.y,-1.,1.))/1.5707963;return vec2(atan(d.z,d.x)/6.2831853,pow(clamp((el+.055)/1.08,0.,1.),.7407407));}
@@ -39,7 +39,7 @@ vec3 tnEnv(vec3 l,vec3 r,float ro){vec3 d=vec3(r.x*uTF.w-r.z*uTF.z,r.y,dot(r.xz,
  float b=.10+ro*2.2+t*.012;float lx=smoothstep(.2+b,.2-b,abs(abs(h.x)-3.4)),z=abs(fract(h.z/8.+.5)-.5)*8.,lz=mix(smoothstep(1.3+b,1.3-b,z),.33,clamp(b*.35,0.,1.));
  vec3 c=ty<tx?(d.y>0.?uTC*(.10+8.5*lx*lz/(1.+b*1.6)):uTC*.07):uTC*(h.y>3.1?.10:.27);return mix(uAmbU*.42,c,smoothstep(-2.-b*9.,3.+b*9.,h.z));}
 uniform vec4 uSt;vec3 stLight(vec3 p){vec3 d=uSt.xyz-p;return uSt.w*vec3(1.,.93,.82)*smoothstep(21.,4.,length(d.xz))*smoothstep(-.3,1.2,d.y);}
- vec3 brakeGlow(vec3 p){vec3 d=p-uBr.xyz;return vec3(1.,.035,.02)*uBr.w/(1.+dot(d,d)*1.6);}
+ vec3 brakeGlow(vec3 p){vec3 d=p-uBr.xyz;return uBrC*uBr.w/(1.+dot(d,d)*1.6);}
 vec4 haze(vec3 p,out float l){vec3 v=p-uCam;l=length(v);vec3 d=v/max(l,1e-3);float a=uFog.y;float hy=max(uCam.y,0.);float k=abs(d.y)>1e-4?(1.-exp(-a*l*d.y))/(a*l*d.y):1.;float f=1.-exp(-uFog.x*l*exp(-a*hy)*clamp(k,0.,4.));
  float mu=max(dot(d,uSunDir),0.),m3=mu*mu*mu,m6=m3*m3;vec3 n=normalize(vec3(d.x,.045+max(d.y,0.)*.6,d.z)),h=skyDec(textureLod(uFogT,.5+.5*n.xz/(1.+n.y),0.).rgb)*uFog.z;return vec4(h+uSunCol*uFog.w*(m6*m6*.10+m3*.025),clamp(f,0.,1.));}
 vec3 fogged(vec3 c,vec3 p){float l;vec4 h=haze(p,l);if(uTL.w>0.){float t=tnIn(tnL(p));c=mix(c,h.rgb,h.a*(1.-t));return mix(c,uTZ,(1.-exp(-l/uTH))*t);}return mix(c,h.rgb,h.a);}
