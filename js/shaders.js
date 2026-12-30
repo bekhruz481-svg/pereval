@@ -10,6 +10,7 @@ const U = { uSt: { value: new THREE.Vector4(0, 0, 0, 0) },
   uFog: { value: new THREE.Vector4(.00016, .0022, 1, 0) },   // density, height falloff, sky gain, sun glow
   uSpd: { value: 0 }, uWet: { value: 0 }, uNight: { value: 0 },
   uHP: { value: new THREE.Vector3() }, uHF: { value: new THREE.Vector3(0, 0, 1) }, uHR: { value: new THREE.Vector3(1, 0, 0) }, uHI: { value: 0 }, uKey: { value: 0 }, uKeyD: { value: new THREE.Vector3(0, 1, 0) }, uHB: { value: 0 },
+  uLC: { value: new THREE.Vector3(1, .72, .42) }, uCW: { value: new THREE.Vector2(.9, .9) }, // colour of the street lamps; height of the city road's edges, left and right
   uBr: { value: new THREE.Vector4(0, 0, 0, 0) }, uBrC: { value: new THREE.Vector3(1, .035, .02) }, // glow behind the car: pos + intensity, colour (brake lights or exhaust flame)
   uShC: { value: new THREE.Vector3() }, uShR: { value: 52 }, uCam: { value: new THREE.Vector3() }, uRefl: { value: 1 },
   // tunnel: mouth xz + axis, (floor height, length, on, camera inside), lamp light, haze colour, haze length
@@ -18,7 +19,7 @@ const U = { uSt: { value: new THREE.Vector4(0, 0, 0, 0) },
 const GLSL_COMMON = /* glsl */`
 uniform float uTime,uWet,uNight,uHI,uHB,uShR,uRefl,uKey;uniform vec3 uKeyD;uniform vec3 uBrC,uSunDir,uSunCol,uAmbU,uAmbD,uHP,uHF,uHR,uShC,uCam;uniform vec4 uSel,uFog,uBr;uniform sampler2D uLA,uLB,uSky,uNz,uFogT;
 varying vec3 vWP;
-uniform vec3 uLMa,uLMb;uniform vec4 uCT;vec2 lmUV(vec3 p){vec3 q=vec3(p.xz,1.);return vec2(dot(q,uLMa),dot(q,uLMb));}
+uniform vec3 uLMa,uLMb,uLC;uniform vec2 uCW;uniform vec4 uCT;vec2 lmUV(vec3 p){vec3 q=vec3(p.xz,1.);return vec2(dot(q,uLMa),dot(q,uLMb));}
 vec2 skyUV(vec3 d){float el=asin(clamp(d.y,-1.,1.))/1.5707963;return vec2(atan(d.z,d.x)/6.2831853,pow(clamp((el+.055)/1.08,0.,1.),.7407407));}
 vec3 skyDec(vec3 e){e=min(e,vec3(.985));vec3 q=e*e;return q/(1.-q);}
 vec3 skyLod(vec3 d,float l){vec2 u=skyUV(d);u.x=fract(u.x);return skyDec(textureLod(uSky,u,l).rgb)*uFog.z;}
@@ -43,10 +44,19 @@ uniform vec4 uSt;vec3 stLight(vec3 p){vec3 d=uSt.xyz-p;return uSt.w*vec3(1.,.93,
  vec3 brakeGlow(vec3 p){vec3 d=p-uBr.xyz;return uBrC*uBr.w/(1.+dot(d,d)*1.6);}
 vec4 haze(vec3 p,out float l){vec3 v=p-uCam;l=length(v);vec3 d=v/max(l,1e-3);float a=uFog.y;float hy=max(uCam.y,0.);float k=abs(d.y)>1e-4?(1.-exp(-a*l*d.y))/(a*l*d.y):1.;float f=1.-exp(-uFog.x*l*exp(-a*hy)*clamp(k,0.,4.));
  float mu=max(dot(d,uSunDir),0.),m3=mu*mu*mu,m6=m3*m3;vec3 n=normalize(vec3(d.x,.045+max(d.y,0.)*.6,d.z)),h=skyDec(textureLod(uFogT,.5+.5*n.xz/(1.+n.y),0.).rgb)*uFog.z;return vec4(h+uSunCol*uFog.w*(m6*m6*.10+m3*.025),clamp(f,0.,1.));}
-// city: house fronts mirrored in paint and wet asphalt, found by hitting one wall on each side of the road
-vec3 ctyRefl(vec3 p,vec3 r,float ro,vec3 sky){vec2 d=uCT.xy;float X=p.x*d.y-p.z*d.x,S=dot(p.xz,d),rx=r.x*d.y-r.z*d.x,rs=dot(r.xz,d);if(abs(rx)<.004)return sky;float W=rx>0.?52.:-40.,t=(W-X)/rx,hs=S+rs*t,hy=p.y+r.y*t,l=floor(hs/32.),h=13.+30.*hash12(vec2(l,rx>0.?7.:3.)),b=.6+ro*9.+t*.01;float m=smoothstep(h+b,h-b,hy)*smoothstep(1500.,500.,t);vec2 w=vec2(hs/3.2,hy/3.3),f=fract(w);float a=clamp(b*.32-.2,0.,1.),lit=step(.62,hash12(floor(w)+l))*step(.2,f.x)*step(f.x,.8)*step(.25,f.y)*step(f.y,.8);vec3 al=mix(vec3(.34,.30,.25),vec3(.24,.27,.31),hash12(vec2(l,5.)));
- vec3 c=al*(uAmbU*.55+uSunCol*.045*(1.-uSel.w))+vec3(1.,.74,.45)*smoothstep(.05,.45,uNight)*mix(lit*.95,.13,a);c+=(hash12(vec2(floor(hs/6.5),1.))<.5?vec3(1.,.55,.25):vec3(.4,.7,1.))*smoothstep(.05,.45,uNight)*smoothstep(4.6+b,4.-b*.2,hy)*.45;c=mix(sky,c,m);
- if(uSel.z>.1&&r.y>.05){float tt=(10.9-p.y)/r.y,lx=X+rx*tt,ls=S+rs*tt,w=.45+ro*tt*1.6;vec2 q=vec2(min(abs(lx-6.95),abs(lx-13.75)),abs(fract(ls*.025+.5)-.5)*40.),k=vec2(min(abs(lx+10.2),abs(lx-30.9)),abs(fract(ls*.025)-.5)*40.);float g=exp(-dot(q,q)/(w*w))+exp(-dot(k,k)/(w*w));c+=vec3(1.,.80,.52)*g*uSel.z*min(7.,2.2/(w*w))*smoothstep(260.,90.,tt);}return c;}
+// city lamps: bars of light, five rows over the road, one every 40 m; seen in paint, glass and water
+vec3 ctyLamps(vec3 p,vec3 r,float ro){if(r.y<.02||uSel.z<.05)return vec3(0.);vec2 d=uCT.xy;float X=p.x*d.y-p.z*d.x,S=dot(p.xz,d),rx=r.x*d.y-r.z*d.x,rs=dot(r.xz,d),t=(10.9-p.y)/r.y,lx=X+rx*t,ls=S+rs*t,w=.09+ro*t*1.1;
+ vec2 q=vec2(max(min(abs(lx-5.8),abs(lx-12.))-.97,0.),max(abs(fract(ls*.025+.5)-.5)*40.-.12,0.)),k=vec2(max(min(abs(lx+8.8),abs(lx-26.6))-.97,0.),max(abs(fract(ls*.025)-.5)*40.-.12,0.));
+ return uLC*(exp(-dot(q,q)/(w*w))+exp(-dot(k,k)/(w*w)))*min(9.,1.6/w)*smoothstep(420.,140.,t);}
+// the same lamps on asphalt: a stretched highlight for the next lamps along the line of sight
+vec3 ctySheen(vec3 p,float al){vec2 d=uCT.xy;vec3 v=uCam-p;vec3 V=normalize(vec3(v.x*d.y-v.z*d.x,v.y,dot(v.xz,d)));float X=p.x*d.y-p.z*d.x,S=dot(p.xz,d),a2=al*al,g=0.,sg=V.z>0.?-1.:1.;
+ for(int i=0;i<3;i++){float b=float(i)*sg;for(int j=0;j<2;j++){float o=j==0?0.:20.;vec3 L=vec3((j==0?(X<8.9?5.8:12.):(X<8.9?-8.8:26.6))-X,10.9,(floor(S/40.-o*.025+.5)+b)*40.+o-S);float l2=dot(L,L);L/=sqrt(l2);float h=normalize(L+V).y,q=h*h*(a2-1.)+1.;g+=a2/(q*q)*L.y/(l2+60.)*(.04+.96*pow(1.-max(dot(L,normalize(L+V)),0.),5.));}}return uLC*g;}
+// city: house fronts, the walls beside the road and the lamps mirrored in paint and wet asphalt
+vec3 ctyRefl(vec3 p,vec3 r,float ro,vec3 sky){vec2 d=uCT.xy;float X=p.x*d.y-p.z*d.x,S=dot(p.xz,d),rx=r.x*d.y-r.z*d.x,rs=dot(r.xz,d);if(abs(rx)<.004)rx=.004;bool lf=rx>0.;float W=lf?48.:-30.,t=(W-X)/rx,hs=S+rs*t,hy=p.y+r.y*t,l=floor(hs/32.),hh=hash12(vec2(l,lf?7.:3.)),h=3.+30.*hh*hh,b=.5+ro*9.+t*.01,nt=smoothstep(.05,.45,uNight);
+ float m=smoothstep(h+b,h-b,hy)*smoothstep(900.,260.,t);vec2 w=vec2(hs/6.4,hy/3.7),f=fract(w);float a=clamp(b*.30-.10,0.,1.),lit=step(.64,hash12(floor(w)+l))*step(.04,f.x)*step(f.x,.96)*smoothstep(.2,.75,f.y)*step(f.y,.86);
+ vec3 al=mix(vec3(.30,.27,.23),vec3(.20,.23,.27),hash12(vec2(l,5.))),c=al*(uAmbU*.55+uSunCol*.045*(1.-uSel.w))+vec3(1.,.90,.74)*nt*mix(lit*.8,.13,a);c=mix(sky,c,m);
+ float tn=((lf?8.5:-11.2)-X)/rx,hn=p.y+r.y*tn,sn=S+rs*tn,H=lf?uCW.x:uCW.y,bn=.05+ro*tn;if(tn>0.&&hn<H+bn){float po=smoothstep(.90-bn,.96+bn,abs(fract(sn*.25)-.5)*2.)*step(2.,H);vec3 wc=(H>2.?vec3(.15,.155,.165):vec3(.30,.295,.285))*(1.-.5*po);c=mix(c,wc*(uAmbU*.7+uSunCol*.05*(1.-uSel.w)+uLC*uSel.z*.55*exp(-max(hn,0.)*.05)),smoothstep(H+bn,H-bn,hn)*smoothstep(420.,140.,tn));}
+ return c+ctyLamps(p,r,ro)*uSel.z;}
 vec3 fogged(vec3 c,vec3 p){float l;vec4 h=haze(p,l);if(uTL.w>0.){float t=tnIn(tnL(p));c=mix(c,h.rgb,h.a*(1.-t));return mix(c,uTZ,(1.-exp(-l/uTH))*t);}return mix(c,h.rgb,h.a);}
 `;
 const LIGHTS_BEGIN = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n directLight.color*=gBL.x;');
@@ -116,7 +126,7 @@ function patch(mat, opt = {}) {
  ${lam ? `{float up=gWN.y*.5+.5;reflectedLight.indirectDiffuse+=mix(uAmbD,uAmbU,up)*diffuseColor.rgb;}` : ''}
  {float ao=${opt.car ? 'mix(gBL.y,1.,.35)' : 'gBL.y'}*${opt.ao || '1.'};reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=mix(1.,ao,${opt.dao ? '.92' : '.55'});}
 reflectedLight.indirectDiffuse*=1.-gTn;
- reflectedLight.directDiffuse+=diffuseColor.rgb*((gTn>0.?tnLit(gTl,gWN)*gTn*${opt.nohl ? '.42' : '1.'}:vec3(0.))+${opt.nohl ? 'vec3(0)' : opt.car ? 'headlight(vWP,gWN)*smoothstep(1.4,3.,dot(vWP-uHP,uHF))' : 'headlight(vWP,gWN)'}+brakeGlow(vWP)*${opt.car ? '.3' : '1.'}+(vec3(1.,.72,.42)*gBL.z*${opt.car ? '1.25' : '2.1'}+stLight(vWP)*${opt.car ? '.62' : '.40'})*${opt.car ? '(.10+.90*pow(gWN.y*.5+.5,2.5))*' : ''}${opt.lamp || '1.'}${opt.car ? '+uKey*max(dot(gWN,uKeyD),0.)' : ''});`)
+ reflectedLight.directDiffuse+=diffuseColor.rgb*((gTn>0.?tnLit(gTl,gWN)*gTn*${opt.nohl ? '.42' : '1.'}:vec3(0.))+${opt.nohl ? 'vec3(0)' : opt.car ? `headlight(vWP,gWN)*smoothstep(1.4,3.,dot(vWP-uHP,uHF))*${opt.hl || '1.'}` : 'headlight(vWP,gWN)'}+brakeGlow(vWP)*${opt.car ? '.3' : '1.'}+(uLC*gBL.z*${opt.car ? '1.25' : '2.1'}+stLight(vWP)*${opt.car ? '.62' : '.40'})*${opt.car ? 'mix(.10+.90*pow(gWN.y*.5+.5,2.5),.30+.70*pow(gWN.y*.5+.5,1.6),uCT.z)*' : ''}${opt.lamp || '1.'}${opt.car ? '+uKey*max(dot(gWN,uKeyD),0.)' : ''});`)
       .replace('#include <fog_fragment>', '')
       .replace('#include <opaque_fragment>', `${opt.post || ''}\n#include <opaque_fragment>\n ${near ? '' : fol ? 'gl_FragColor.rgb=gl_FragColor.rgb*vFg.a+vFg.rgb;' : 'gl_FragColor.rgb=uTL.w>0.?fogged(gl_FragColor.rgb,vWP):gl_FragColor.rgb*vFg.a+vFg.rgb;'}`);
     sh.fragmentShader = f; mat.userData.sh = sh;
