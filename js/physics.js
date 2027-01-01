@@ -20,8 +20,10 @@ class Vehicle {
     this.wb = wb; this.a = wb * (1 - spec.fw); this.b = wb * spec.fw;
     // model origin sits at the wheelbase centre; cgz = cg position ahead of it
     this.cgz = wb / 2 - this.a;
+    // the 3D models are not perfectly even: a few millimetres between left and right would pull the car to one side
+    const ev = i => { const [l, r] = i < 2 ? [w.FL, w.FR] : [w.RL, w.RR]; return [(Math.abs(l.c[0]) + Math.abs(r.c[0])) / 2 * (i % 2 ? -1 : 1), (l.r + r.r) / 2]; };
     this.W = ['FL', 'FR', 'RL', 'RR'].map((k, i) => ({
-      x: w[k].c[0], z: i < 2 ? this.a : -this.b, r: w[k].r, front: i < 2,
+      x: ev(i)[0], z: i < 2 ? this.a : -this.b, r: ev(i)[1], front: i < 2,
       om: 0, sx: 0, sy: 0, fz: spec.mass * G9 / 4, c: 0, pc: 0, h: 0, rot: 0, slip: 0, abs: 1, grip: 1, fx: 0, fy: 0, fd: 1, qb: 0, tg: 1, qt: 0, drv: spec.drive === 'AWD' || (spec.drive === 'FWD') === i < 2 }));
     const m = spec.mass;
     this.m = m; this.Iz = m * this.a * this.b * 1.04; this.Ip = m * 1.75; this.Ir = m * .36;
